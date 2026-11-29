@@ -1,0 +1,14 @@
+{
+  "surum": 1,
+  "uygulama": "hayal-motoru",
+  "bolumler": [
+    {
+      "baslik": "Yapay zekâ",
+      "alanlar": [
+        { "anahtar": "yzAcik", "ad": "Yapay zekâ açık", "tur": "anahtar", "varsayilan": true, "aciklama": "Kapalıysa herkes çevrimdışı motorla oynar." },
+        { "anahtar": "geminiAnahtar", "ad": "Gemini API anahtarı", "tur": "gizli", "aciklama": "Oyuncular anahtar girmeden oynar; anahtarı yalnızca yönetici girer." },
+        { "anahtar": "geminiModel", "ad": "Model", "tur": "metin", "varsayilan": "gemini-3.8-flash", "aciklama": "Boş bırakılırsa gemini-3.8-flash. Cevap gelmezse yedek modeller denenir." }
+      ]
+    }
+  ]
+}

@@ -100,7 +100,6 @@ label.f{display:block;font-size:12px;font-weight:800;letter-spacing:.6px;text-tr
 <section id="home" class="wrap">
   <div class="top">
     <div class="logo"><h1>HAYAL<br>MOTORU</h1><p>Bir cümle yaz, dünyası doğsun.</p></div>
-    <button class="gear" id="gearBtn" aria-label="Ayarlar">⚙️</button>
   </div>
   <div class="panel">
     <textarea class="in" id="prompt" maxlength="300" placeholder="Örn: Lav denizinin ortasında uçan bir kale…"></textarea>
@@ -133,16 +132,6 @@ label.f{display:block;font-size:12px;font-weight:800;letter-spacing:.6px;text-tr
   <div id="gOver" class="hidden"><div class="panel"><h3 id="goTitle"></h3><p class="help" id="goTxt"></p><button class="big" id="goAgain">Tekrar oyna</button><button class="ghost" id="goExit">Çık</button></div></div>
 </div>
 
-<!-- AYARLAR -->
-<div class="modal hidden" id="setModal"><div class="sheet">
-  <div class="h"><b>⚙️ Ayarlar</b><button class="back" id="setClose">✕</button></div>
-  <label class="f" for="gKey">Gemini API anahtarı</label>
-  <input class="in" id="gKey" type="password" placeholder="AIza…" autocomplete="off">
-  <p class="help">Joker'de kullandığın anahtarı yapıştırabilirsin. Yoksa <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> adresinden ücretsiz alınır. Anahtar sadece bu telefonda saklanır. Anahtar olmadan da çevrimdışı motorla üretim yapılır.</p>
-  <label class="f" for="gModel">Model</label>
-  <input class="in" id="gModel" placeholder="gemini-3.8-flash">
-  <button class="big" id="setSave">Kaydet</button>
-</div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -152,7 +141,9 @@ const $=s=>document.querySelector(s);
 const el=(t,c,x)=>{ const e=document.createElement(t); if(c) e.className=c; if(x!=null) e.textContent=x; return e; };
 function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),2600); }
 const ls={ get(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch{ return d; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch{ return false; } } };
-let S=Object.assign({gKey:"",gModel:"gemini-3.8-flash"},ls.get("hayal.set",{}));
+/* Yapay zekâ anahtarını oyuncu girmez: yönetici Admin Paneli > Merkez > Hayal Motoru > Oyun ayarları'ndan girer
+   (uygulamaGizli/hayal-motoru/geminiAnahtar). Oyun girişten sonra ortak bağlantı parçasından okur. */
+let S={gKey:"",gModel:"gemini-3.8-flash"};
 let GAL=ls.get("hayal.gal",[]);
 let HERO=ls.get("hayal.hero",null);
 let kind="level";
@@ -332,7 +323,12 @@ async function aiGenerate(k,text){
 const EX=["Lav denizinin ortasında uçan bir kale","Uzayda kaybolmuş kedi astronot","Buzdan bir ormanda saklanan ejderha","Neon ışıklı robot şehri","Şekerden yapılmış bir dağ","Batık korsan gemisinin hazinesi","Çölde konuşan piramit"];
 EX.forEach(x=>{ const b=el("button",null,x); b.onclick=()=>{ $("#prompt").value=x; }; $("#examples").append(b); });
 document.querySelectorAll("#kind button").forEach(b=>b.onclick=()=>{ kind=b.dataset.k; document.querySelectorAll("#kind button").forEach(x=>x.classList.toggle("on",x===b)); });
-function aiStatus(){ $("#aiDot").classList.toggle("on",!!S.gKey); $("#aiTxt").textContent=S.gKey?"Yapay zekâ bağlı (Gemini) · bağlantı olmazsa çevrimdışı motor devreye girer":"Çevrimdışı motor · yapay zekâ için ⚙️'den Gemini anahtarı ekle"; }
+function aiStatus(){ $("#aiDot").classList.toggle("on",!!S.gKey); $("#aiTxt").textContent=S.gKey?"Yapay zekâ hazır":"Çevrimdışı motor"; }
+function yzAyarla(){ const B=window.Baglanti; if(!B||!B.gizli) return;
+  S.gModel=String(B.ayar("geminiModel","gemini-3.8-flash"));
+  if(B.ayar("yzAcik",true)===false){ S.gKey=""; aiStatus(); return; }
+  B.gizli("geminiAnahtar").then(k=>{ S.gKey=k||""; aiStatus(); }); }
+window.addEventListener("baglanti:giris",yzAyarla); window.addEventListener("baglanti:ayar",yzAyarla);
 $("#genBtn").onclick=()=>generate(kind,$("#prompt").value.trim());
 async function generate(k,text){
   if(text.length<3){ toast("Önce bir cümle yaz."); $("#prompt").focus(); return; }
@@ -414,9 +410,6 @@ function drawThumbFit(c,L){ const x=c.getContext("2d"), rows=L.satirlar, W=rows[
 $("#heroReset").onclick=()=>{ HERO=null; ls.set("hayal.hero",null); renderHome(); };
 
 /* ================== AYARLAR ================== */
-$("#gearBtn").onclick=()=>{ $("#gKey").value=S.gKey; $("#gModel").value=S.gModel; $("#setModal").classList.remove("hidden"); };
-$("#setClose").onclick=()=>$("#setModal").classList.add("hidden");
-$("#setSave").onclick=()=>{ S={gKey:$("#gKey").value.trim(),gModel:$("#gModel").value.trim()||"gemini-3.8-flash"}; ls.set("hayal.set",S); $("#setModal").classList.add("hidden"); aiStatus(); toast("Kaydedildi."); };
 
 /* ================== PLATFORM OYUNU ================== */
 const cv=$("#gcv"), cx=cv.getContext("2d");
@@ -443,7 +436,7 @@ function playLevel(L){
 function hudG(){ $("#gCoins").textContent="● "+G.collected+"/"+G.total; $("#gHearts").textContent="♥".repeat(Math.max(0,G.p.hearts))+"♡".repeat(Math.max(0,3-G.p.hearts)); }
 function exitGame(){ cancelAnimationFrame(raf); G=null; $("#game").classList.add("hidden"); try{ if(document.fullscreenElement) document.exitFullscreen(); }catch{} }
 $("#gExit").onclick=exitGame; $("#goExit").onclick=exitGame; $("#goAgain").onclick=()=>playLevel(G.L);
-window.hayalGeri=()=>{ if(!$("#game").classList.contains("hidden")){ exitGame(); return true; } if(!$("#setModal").classList.contains("hidden")){ $("#setModal").classList.add("hidden"); return true; } if(!$("#result").classList.contains("hidden")){ show("home"); return true; } return false; };
+window.hayalGeri=()=>{ if(!$("#game").classList.contains("hidden")){ exitGame(); return true; } if(!$("#result").classList.contains("hidden")){ show("home"); return true; } return false; };
 function resize(){ const d=Math.min(devicePixelRatio||1,2); cv.width=innerWidth*d; cv.height=innerHeight*d; }
 addEventListener("resize",()=>{ if(G) resize(); });
 addEventListener("keydown",e=>{ keys[e.code]=true; if(G&&(e.code==="Space"||e.code==="ArrowUp"||e.code==="KeyW")){ e.preventDefault(); jumpPress(); } });
