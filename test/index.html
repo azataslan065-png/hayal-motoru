@@ -343,10 +343,15 @@ async function generate(k,text){
   const msgs={level:["Dünya şekilleniyor…","Platformlar yerleştiriliyor…","Düşmanlar uyandırılıyor…"],story:["Kalem kâğıda değiyor…","Bölümler yazılıyor…"],char:["Kahraman doğuyor…","Yetenekleri seçiliyor…"]}[k];
   let mi=0; const tm=setInterval(()=>{ lt.textContent=msgs[mi++%msgs.length]; },1500);
   let data, src="off", why="";
-  // yönetici: oyuncu başına günlük yapay zekâ üretim sınırı (0 = sınırsız); dolunca çevrimdışı motor
-  const sinir=(window.Baglanti&&Baglanti.ayar)?Math.max(0,Math.round(Number(Baglanti.ayar("gunlukSinir",0))||0)):0, gun=new Date().toISOString().slice(0,10), say=ls.get("hayal.gun",{g:gun,n:0});
-  if(say.g!==gun){ say.g=gun; say.n=0; }
-  try{ if(sinir&&S.gKey&&say.n>=sinir) throw new Error("Bugünlük yapay zekâ hakkın doldu"); const r=await aiGenerate(k,text); data=r.data; src="ai"; say.n++; ls.set("hayal.gun",say); }
+  // yönetici: oyuncu başına günlük yapay zekâ üretim sınırı (0 = sınırsız); dolunca çevrimdışı motor.
+  // Sayaç sunucuda (kullanim/hayal-motoru/<uid>) ve sunucu gününe göre tutulur: cihazın tarihini ileri almak ya da
+  // tarayıcı verisini silmek hakkı yenilemez. Bağlantı yoksa telefondaki sayaç kullanılır.
+  const sinir=(window.Baglanti&&Baglanti.ayar)?Math.max(0,Math.round(Number(Baglanti.ayar("gunlukSinir",0))||0)):0;
+  try{
+    if(sinir&&S.gKey){ let n=await Baglanti.kullanimArtir();
+      if(n==null){ const gun=new Date((Baglanti.simdi?Baglanti.simdi():Date.now())+108e5).toISOString().slice(0,10), say=ls.get("hayal.gun",{g:gun,n:0}); if(say.g!==gun){ say.g=gun; say.n=0; } say.n++; ls.set("hayal.gun",say); n=say.n; }
+      if(n>sinir) throw new Error("Bugünlük yapay zekâ hakkın doldu"); }
+    const r=await aiGenerate(k,text); data=r.data; src="ai"; }
   catch(e){ why=e.message; data= k==="level"?localLevel(text):k==="story"?localStory(text):localChar(text); }
   clearInterval(tm);
   data = k==="level"?repairLevel(data):k==="story"?repairStory(data):repairChar(data);
