@@ -1,0 +1,71 @@
+{
+  "surum": 1,
+  "uygulama": "hayal-motoru",
+  "bolumler": [
+    {
+      "baslik": "Yapay zekâ",
+      "alanlar": [
+        {
+          "anahtar": "yzAcik",
+          "ad": "Yapay zekâ açık",
+          "tur": "anahtar",
+          "varsayilan": true,
+          "aciklama": "Kapalıysa herkes çevrimdışı motorla oynar."
+        },
+        {
+          "anahtar": "geminiAnahtar",
+          "ad": "Gemini API anahtarı",
+          "tur": "gizli",
+          "aciklama": "Oyuncular anahtar girmeden oynar; anahtarı yalnızca yönetici girer."
+        },
+        {
+          "anahtar": "geminiModel",
+          "ad": "Model",
+          "tur": "metin",
+          "varsayilan": "gemini-3.8-flash",
+          "aciklama": "Boş bırakılırsa gemini-3.8-flash. Cevap gelmezse yedek modeller denenir."
+        }
+      ]
+    },
+    {
+      "baslik": "Oyuncular",
+      "alanlar": [
+        {
+          "anahtar": "gunlukSinir",
+          "ad": "Günlük yapay zekâ üretim sınırı",
+          "tur": "sayi",
+          "min": 0,
+          "max": 500,
+          "varsayilan": 0,
+          "aciklama": "Bir oyuncunun günde yapay zekâyla üretebileceği sayı. 0 = sınırsız. Dolunca çevrimdışı motor devreye girer."
+        },
+        {
+          "anahtar": "yasakliKelimeler",
+          "ad": "Yasaklı kelimeler",
+          "tur": "uzunMetin",
+          "aciklama": "Virgülle ayırın. Bu kelimeleri içeren cümleyle üretim yapılamaz."
+        },
+        {
+          "anahtar": "varsayilanTur",
+          "ad": "Açılışta seçili tür",
+          "tur": "secim",
+          "secenekler": [
+            [
+              "level",
+              "Seviye"
+            ],
+            [
+              "story",
+              "Hikâye"
+            ],
+            [
+              "char",
+              "Karakter"
+            ]
+          ],
+          "varsayilan": "level"
+        }
+      ]
+    }
+  ]
+}
