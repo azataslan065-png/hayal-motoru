@@ -329,15 +329,24 @@ function yzAyarla(){ const B=window.Baglanti; if(!B||!B.gizli) return;
   if(B.ayar("yzAcik",true)===false){ S.gKey=""; aiStatus(); return; }
   B.gizli("geminiAnahtar").then(k=>{ S.gKey=k||""; aiStatus(); }); }
 window.addEventListener("baglanti:giris",yzAyarla); window.addEventListener("baglanti:ayar",yzAyarla);
+let turSecildi=false; document.addEventListener("click",e=>{ if(e.target.closest&&e.target.closest("[data-k]")) turSecildi=true; },true);
+function turAyarla(){ if(turSecildi||!window.Baglanti) return; const t=Baglanti.ayar("varsayilanTur","level"); const b=document.querySelector('[data-k="'+t+'"]'); if(b&&!b.classList.contains("on")){ b.click(); turSecildi=false; } }
+window.addEventListener("baglanti:giris",turAyarla); window.addEventListener("baglanti:ayar",turAyarla);
 $("#genBtn").onclick=()=>generate(kind,$("#prompt").value.trim());
 async function generate(k,text){
   if(text.length<3){ toast("Önce bir cümle yaz."); $("#prompt").focus(); return; }
+  // yönetici: yasaklı kelimeler (virgülle ayrılmış)
+  const yasak=String((window.Baglanti&&Baglanti.ayar)?Baglanti.ayar("yasakliKelimeler",""):"").split(",").map(x=>x.trim().toLocaleLowerCase("tr")).filter(Boolean);
+  const kucuk=text.toLocaleLowerCase("tr"); if(yasak.some(w=>kucuk.includes(w))){ toast("Bu cümle kullanılamaz, lütfen başka bir şey yazın."); $("#prompt").focus(); return; }
   show("result"); const body=$("#resBody"); body.textContent=""; $("#resTags").textContent="";
   const ld=el("div","loading"); ld.append(el("div","orb")); const lt=el("div",null,"Hayal ediliyor…"); ld.append(lt); body.append(ld);
   const msgs={level:["Dünya şekilleniyor…","Platformlar yerleştiriliyor…","Düşmanlar uyandırılıyor…"],story:["Kalem kâğıda değiyor…","Bölümler yazılıyor…"],char:["Kahraman doğuyor…","Yetenekleri seçiliyor…"]}[k];
   let mi=0; const tm=setInterval(()=>{ lt.textContent=msgs[mi++%msgs.length]; },1500);
   let data, src="off", why="";
-  try{ const r=await aiGenerate(k,text); data=r.data; src="ai"; }
+  // yönetici: oyuncu başına günlük yapay zekâ üretim sınırı (0 = sınırsız); dolunca çevrimdışı motor
+  const sinir=(window.Baglanti&&Baglanti.ayar)?Math.max(0,Math.round(Number(Baglanti.ayar("gunlukSinir",0))||0)):0, gun=new Date().toISOString().slice(0,10), say=ls.get("hayal.gun",{g:gun,n:0});
+  if(say.g!==gun){ say.g=gun; say.n=0; }
+  try{ if(sinir&&S.gKey&&say.n>=sinir) throw new Error("Bugünlük yapay zekâ hakkın doldu"); const r=await aiGenerate(k,text); data=r.data; src="ai"; say.n++; ls.set("hayal.gun",say); }
   catch(e){ why=e.message; data= k==="level"?localLevel(text):k==="story"?localStory(text):localChar(text); }
   clearInterval(tm);
   data = k==="level"?repairLevel(data):k==="story"?repairStory(data):repairChar(data);
